@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alô, Papai Noel | Vídeo do Papai Noel com o nome do seu filho</title>
+<meta name="description" content="O Papai Noel chama seu filho pelo nome, fala a idade e mostra a foto dele no Livro Mágico. Vídeo personalizado por R$ 5,90.">
+<style>
+  :root { --vermelho:#b3202a; --vermelho-escuro:#7d141c; --verde:#1f6b45; --creme:#fff8ec; --ouro:#e0a93b; --tinta:#2b1a16; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family: Georgia, "Times New Roman", serif; background:var(--creme); color:var(--tinta); line-height:1.5; }
+  .faixa { background:linear-gradient(160deg,var(--vermelho),var(--vermelho-escuro)); color:#fff; text-align:center; padding:36px 20px 44px; }
+  .faixa h1 { font-size:clamp(1.7rem,7vw,2.6rem); line-height:1.15; max-width:16em; margin:10px auto 14px; }
+  .faixa p { max-width:30em; margin:0 auto; font-size:1.05rem; }
+  .marca { letter-spacing:.12em; text-transform:uppercase; font-size:.85rem; color:var(--ouro); font-family:Arial, sans-serif; font-weight:bold; }
+  .preco { display:inline-block; margin-top:20px; background:var(--ouro); color:var(--tinta); font-family:Arial, sans-serif; font-weight:bold; font-size:1.3rem; padding:8px 22px; border-radius:999px; }
+  main { max-width:520px; margin:0 auto; padding:0 18px 40px; }
+  video { display:block; width:100%; max-width:300px; margin:-24px auto 0; border-radius:16px; border:4px solid #fff; box-shadow:0 8px 24px rgba(0,0,0,.25); background:#000; }
+  video[hidden] { display:none; }
+  h2 { font-size:1.35rem; margin:34px 0 12px; color:var(--vermelho-escuro); text-align:center; }
+  ol, ul { padding-left:1.3em; }
+  li { margin-bottom:8px; }
+  .cartao { background:#fff; border:1px solid #ecdcc0; border-radius:16px; padding:20px; text-align:center; }
+  #qr img, #qr svg { width:220px; height:220px; max-width:100%; }
+  #copia { width:100%; font-family:monospace; font-size:.75rem; padding:10px; border:1px dashed #c9b48a; border-radius:8px; background:var(--creme); resize:none; margin:12px 0; }
+  .botao { display:block; width:100%; border:0; cursor:pointer; text-decoration:none; text-align:center; font-family:Arial, sans-serif; font-weight:bold; font-size:1.05rem; padding:15px; border-radius:12px; color:#fff; }
+  .botao.pix { background:var(--vermelho); }
+  .botao.zap { background:var(--verde); margin-top:14px; }
+  .botao:focus-visible { outline:3px solid var(--ouro); outline-offset:2px; }
+  .aviso { font-family:Arial, sans-serif; font-size:.85rem; color:#6b5a50; margin-top:10px; }
+  footer { text-align:center; font-family:Arial, sans-serif; font-size:.8rem; color:#6b5a50; padding:0 18px 30px; }
+</style>
+</head>
+<body>
+<header class="faixa">
+  <div class="marca" id="marca"></div>
+  <h1>O Papai Noel sabe o nome do seu filho</h1>
+  <p>Um vídeo só para ele: o Papai Noel chama pelo nome, fala a idade, mostra a foto no Livro Mágico e entrega o certificado dos bem-comportados.</p>
+  <div class="preco" id="preco"></div>
+</header>
+
+<main>
+  <!-- Quando o vídeo de exemplo estiver pronto, salvar como exemplo.mp4 nesta pasta. -->
+  <video id="exemplo" src="exemplo.mp4" controls playsinline preload="metadata" hidden></video>
+
+  <h2>Como funciona</h2>
+  <ol>
+    <li>Pague o Pix abaixo.</li>
+    <li>Toque no botão do WhatsApp e envie o comprovante, o <strong>nome</strong>, a <strong>idade</strong>, o <strong>presente</strong> que a criança pediu e uma <strong>foto</strong> dela.</li>
+    <li>Você recebe o vídeo pronto no WhatsApp, para assistir quantas vezes quiser.</li>
+  </ol>
+
+  <h2>1. Pague com Pix</h2>
+  <div class="cartao">
+    <div id="qr"></div>
+    <textarea id="copia" rows="4" readonly aria-label="Código Pix copia e cola"></textarea>
+    <button class="botao pix" id="copiar" type="button">Copiar código Pix</button>
+    <p class="aviso">Abra o app do seu banco, escolha Pix e aponte a câmera para o QR Code, ou cole o código copiado.</p>
+  </div>
+
+  <h2>2. Envie os dados da criança</h2>
+  <div class="cartao">
+    <a class="botao zap" id="zap" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+    <p class="aviso">A foto é usada só para montar o vídeo do seu filho.</p>
+  </div>
+</main>
+
+<footer id="rodape"></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+// ===== Dados do negócio: mudar só aqui =====
+const CONFIG = {
+  marca: "Alô, Papai Noel",
+  preco: 5.90,
+  pixChave: "07136442141",
+  pixNome: "ALO PAPAI NOEL",   // até 25 letras, sem acento
+  pixCidade: "BRASILIA",       // até 15 letras, sem acento
+  whatsapp: "5561993147098",
+  mensagem: "Olá! Quero o vídeo do Papai Noel. Segue o comprovante do Pix.\nNome da criança: \nIdade: \nPresente que pediu: \n(vou enviar a foto em seguida)"
+};
+// ===========================================
+
+function campo(id, valor) { return id + String(valor.length).padStart(2, "0") + valor; }
+
+function crc16(texto) {
+  let c = 0xFFFF;
+  for (const ch of texto) {
+    c ^= ch.charCodeAt(0) << 8;
+    for (let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+  }
+  return c.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function codigoPix(cfg) {
+  const corpo = campo("00", "01")
+    + campo("26", campo("00", "br.gov.bcb.pix") + campo("01", cfg.pixChave))
+    + campo("52", "0000") + campo("53", "986") + campo("54", cfg.preco.toFixed(2))
+    + campo("58", "BR") + campo("59", cfg.pixNome) + campo("60", cfg.pixCidade)
+    + campo("62", campo("05", "***")) + "6304";
+  return corpo + crc16(corpo);
+}
+
+const precoTexto = "R$ " + CONFIG.preco.toFixed(2).replace(".", ",");
+const pix = codigoPix(CONFIG);
+document.getElementById("marca").textContent = CONFIG.marca;
+document.getElementById("preco").textContent = "Só " + precoTexto;
+document.getElementById("rodape").textContent = CONFIG.marca + " · vídeo personalizado de Natal";
+document.getElementById("copia").value = pix;
+document.getElementById("zap").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(CONFIG.mensagem);
+
+if (window.qrcode) {
+  const qr = qrcode(0, "M");
+  qr.addData(pix);
+  qr.make();
+  document.getElementById("qr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+
+document.getElementById("copiar").addEventListener("click", async (e) => {
+  try { await navigator.clipboard.writeText(pix); }
+  catch { document.getElementById("copia").select(); document.execCommand("copy"); }
+  e.target.textContent = "Código copiado!";
+  setTimeout(() => e.target.textContent = "Copiar código Pix", 2500);
+});
+
+const exemplo = document.getElementById("exemplo");
+exemplo.addEventListener("loadedmetadata", () => exemplo.hidden = false);
+</script>
+</body>
+</html>
