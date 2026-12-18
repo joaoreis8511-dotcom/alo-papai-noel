@@ -28,6 +28,15 @@
   .botao.zap { background:var(--verde); margin-top:14px; }
   .botao:focus-visible { outline:3px solid var(--ouro); outline-offset:2px; }
   .aviso { font-family:Arial, sans-serif; font-size:.85rem; color:#6b5a50; margin-top:10px; }
+  form.cartao { text-align:left; }
+  label { display:block; font-family:Arial, sans-serif; font-size:.9rem; font-weight:bold; margin:14px 0 4px; }
+  form label:first-child { margin-top:0; }
+  input[type=text], input[type=number] { width:100%; font:inherit; font-family:Arial, sans-serif; font-size:1rem; padding:12px; border:1px solid #c9b48a; border-radius:10px; background:var(--creme); color:var(--tinta); }
+  input:focus-visible { outline:3px solid var(--ouro); outline-offset:1px; }
+  .link { background:none; border:0; padding:14px 0 0; cursor:pointer; font-family:Arial, sans-serif; font-size:.95rem; font-weight:bold; color:var(--verde); text-decoration:underline; }
+  .opcao { display:flex; align-items:center; gap:10px; justify-content:center; font-weight:normal; margin-top:16px; }
+  .opcao input { width:20px; height:20px; flex:none; }
+  .erro { font-family:Arial, sans-serif; font-size:.9rem; font-weight:bold; color:var(--vermelho); margin-bottom:10px; }
   footer { text-align:center; font-family:Arial, sans-serif; font-size:.8rem; color:#6b5a50; padding:0 18px 30px; }
 </style>
 </head>
@@ -45,23 +54,46 @@
 
   <h2>Como funciona</h2>
   <ol>
-    <li>Pague o Pix abaixo.</li>
-    <li>Toque no botão do WhatsApp e envie o comprovante, o <strong>nome</strong>, a <strong>idade</strong>, o <strong>presente</strong> que a criança pediu e uma <strong>foto</strong> dela.</li>
+    <li>Preencha abaixo o <strong>nome</strong>, a <strong>idade</strong> e o <strong>presente</strong> que a criança pediu.</li>
+    <li>Pague o Pix, ou peça para ver a prévia antes de pagar.</li>
+    <li>Toque no botão do WhatsApp: o pedido já vai escrito. Lá, envie uma <strong>foto do rosto</strong> da criança e o comprovante.</li>
     <li>Você recebe o vídeo pronto no WhatsApp, para assistir quantas vezes quiser.</li>
   </ol>
 
-  <h2>1. Pague com Pix</h2>
+  <h2>1. Para quem é o vídeo?</h2>
+  <form class="cartao" id="pedido" novalidate>
+    <label for="nome">Nome da criança</label>
+    <input id="nome" type="text" autocomplete="off" maxlength="30" placeholder="Como o Papai Noel deve chamar">
+    <label for="idade">Idade</label>
+    <input id="idade" type="number" inputmode="numeric" min="0" max="17" placeholder="Em anos">
+    <label for="presente">Presente que pediu</label>
+    <input id="presente" type="text" autocomplete="off" maxlength="60" placeholder="Ex.: uma bicicleta">
+
+    <button class="link" id="mais" type="button" aria-expanded="false" aria-controls="irmao">+ Incluir um irmão no mesmo vídeo</button>
+    <div id="irmao" hidden>
+      <label for="nome2">Nome do irmão ou irmã</label>
+      <input id="nome2" type="text" autocomplete="off" maxlength="30">
+      <label for="idade2">Idade</label>
+      <input id="idade2" type="number" inputmode="numeric" min="0" max="17" placeholder="Em anos">
+      <label for="presente2">Presente que pediu</label>
+      <input id="presente2" type="text" autocomplete="off" maxlength="60">
+    </div>
+  </form>
+
+  <h2>2. Pague com Pix</h2>
   <div class="cartao">
     <div id="qr"></div>
     <textarea id="copia" rows="4" readonly aria-label="Código Pix copia e cola"></textarea>
     <button class="botao pix" id="copiar" type="button">Copiar código Pix</button>
     <p class="aviso">Abra o app do seu banco, escolha Pix e aponte a câmera para o QR Code, ou cole o código copiado.</p>
+    <label class="opcao"><input id="previa" type="checkbox"> Prefiro ver a prévia antes de pagar</label>
   </div>
 
-  <h2>2. Envie os dados da criança</h2>
+  <h2>3. Envie o pedido</h2>
   <div class="cartao">
-    <a class="botao zap" id="zap" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
-    <p class="aviso">A foto é usada só para montar o vídeo do seu filho.</p>
+    <p class="erro" id="erro" role="alert" hidden>Preencha o nome e a idade da criança para continuar.</p>
+    <a class="botao zap" id="zap" href="#pedido" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a>
+    <p class="aviso">No WhatsApp, envie também uma foto em que o rosto da criança apareça bem. Ela é usada só para montar o vídeo.</p>
   </div>
 </main>
 
@@ -76,8 +108,7 @@ const CONFIG = {
   pixChave: "07136442141",
   pixNome: "ALO PAPAI NOEL",   // até 25 letras, sem acento
   pixCidade: "BRASILIA",       // até 15 letras, sem acento
-  whatsapp: "5561993147098",
-  mensagem: "Olá! Quero o vídeo do Papai Noel. Segue o comprovante do Pix.\nNome da criança: \nIdade: \nPresente que pediu: \n(vou enviar a foto em seguida)"
+  whatsapp: "5561993147098"
 };
 // ===========================================
 
@@ -107,7 +138,42 @@ document.getElementById("marca").textContent = CONFIG.marca;
 document.getElementById("preco").textContent = "Só " + precoTexto;
 document.getElementById("rodape").textContent = CONFIG.marca + " · vídeo personalizado de Natal";
 document.getElementById("copia").value = pix;
-document.getElementById("zap").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(CONFIG.mensagem);
+
+const $ = (id) => document.getElementById(id);
+const valor = (id) => $(id).value.trim();
+
+function crianca(nome, idade, presente) {
+  let linha = nome + ", " + idade + (idade === "1" ? " ano" : " anos");
+  if (presente) linha += "\nPresente que pediu: " + presente;
+  return linha;
+}
+
+function mensagem() {
+  let texto = "Olá! Quero o vídeo do Papai Noel. 🎅\n\nCriança: " + crianca(valor("nome"), valor("idade"), valor("presente"));
+  if (!$("irmao").hidden && valor("nome2") && valor("idade2"))
+    texto += "\n\nIrmão(ã) no mesmo vídeo: " + crianca(valor("nome2"), valor("idade2"), valor("presente2"));
+  texto += $("previa").checked
+    ? "\n\nQuero ver a prévia antes de pagar."
+    : "\n\nJá paguei o Pix de " + precoTexto + " e vou enviar o comprovante.";
+  return texto + "\nVou enviar a foto da criança em seguida.";
+}
+
+$("mais").addEventListener("click", (e) => {
+  $("irmao").hidden = !$("irmao").hidden;
+  e.target.setAttribute("aria-expanded", String(!$("irmao").hidden));
+  e.target.textContent = $("irmao").hidden ? "+ Incluir um irmão no mesmo vídeo" : "Tirar o irmão do pedido";
+});
+
+$("zap").addEventListener("click", (e) => {
+  if (!valor("nome") || !valor("idade")) {
+    e.preventDefault();
+    $("erro").hidden = false;
+    $(valor("nome") ? "idade" : "nome").focus();
+    return;
+  }
+  $("erro").hidden = true;
+  e.currentTarget.href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(mensagem());
+});
 
 if (window.qrcode) {
   const qr = qrcode(0, "M");
